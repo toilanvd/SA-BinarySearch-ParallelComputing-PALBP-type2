@@ -1,0 +1,265 @@
+
+<div style="padding: 1rem 0 0.5rem;">
+  <div style="display:flex;gap:20px;margin-bottom:10px;font-size:14px;font-weight:500;color:var(--color-text-secondary);">
+    <span style="display:flex;align-items:center;gap:6px;">
+      <svg width="28" height="12"><line x1="0" y1="6" x2="28" y2="6" stroke="#D85A30" stroke-width="2.5"/><circle cx="14" cy="6" r="4" fill="#D85A30"/></svg>
+      SA-greedy
+    </span>
+    <span style="display:flex;align-items:center;gap:6px;">
+      <svg width="28" height="12"><line x1="0" y1="6" x2="28" y2="6" stroke="#1D9E75" stroke-width="2.5" stroke-dasharray="5,3"/><rect x="10" y="2" width="8" height="8" fill="#1D9E75" transform="rotate(45 14 6)"/></svg>
+      parallel-SA
+    </span>
+  </div>
+  <div style="position:relative;width:100%;height:340px;">
+    <canvas id="rtChart" role="img" aria-label="Line chart comparing log2 of running time of SA-greedy and parallel-SA across 66 test instances.">Log2 running time: SA-greedy consistently higher than parallel-SA across all 66 instances.</canvas>
+  </div>
+  <div id="xLabels" style="margin-top:2px;"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const raw = [
+  {M:15,N:18,d:5,  gr:14.147, bs:3.712},
+  {M:15,N:18,d:10, gr:13.804, bs:3.589},
+  {M:15,N:18,d:15, gr:13.878, bs:3.631},
+  {M:15,N:36,d:5,  gr:10.136, bs:3.615},
+  {M:15,N:36,d:10, gr:10.787, bs:3.661},
+  {M:15,N:36,d:15, gr:10.321, bs:3.802},
+  {M:20,N:18,d:5,  gr:32.594, bs:4.939},
+  {M:20,N:18,d:10, gr:35.057, bs:5.520},
+  {M:20,N:18,d:15, gr:36.257, bs:5.792},
+  {M:20,N:36,d:5,  gr:34.648, bs:7.039},
+  {M:20,N:36,d:10, gr:34.557, bs:6.679},
+  {M:20,N:36,d:15, gr:34.364, bs:7.268},
+  {M:26,N:24,d:5,  gr:98.333, bs:9.207},
+  {M:26,N:24,d:10, gr:102.492,bs:10.655},
+  {M:26,N:24,d:15, gr:98.902, bs:9.651},
+  {M:26,N:42,d:5,  gr:102.923,bs:11.917},
+  {M:26,N:42,d:10, gr:94.717, bs:9.636},
+  {M:26,N:42,d:15, gr:96.209, bs:9.927},
+  {M:30,N:28,d:5,  gr:145.155,bs:15.211},
+  {M:30,N:28,d:10, gr:140.117,bs:14.522},
+  {M:30,N:28,d:15, gr:150.185,bs:15.730},
+  {M:30,N:52,d:5,  gr:141.482,bs:13.401},
+  {M:30,N:52,d:10, gr:135.226,bs:13.705},
+  {M:30,N:52,d:15, gr:136.717,bs:14.278},
+  {M:32,N:26,d:5,  gr:182.292,bs:14.844},
+  {M:32,N:26,d:10, gr:190.607,bs:15.698},
+  {M:32,N:26,d:15, gr:186.631,bs:15.235},
+  {M:32,N:52,d:5,  gr:197.472,bs:16.958},
+  {M:32,N:52,d:10, gr:201.161,bs:18.011},
+  {M:32,N:52,d:15, gr:189.123,bs:17.556},
+  {M:33,N:36,d:5,  gr:209.012,bs:18.568},
+  {M:33,N:36,d:10, gr:208.225,bs:18.853},
+  {M:33,N:36,d:15, gr:221.285,bs:18.125},
+  {M:33,N:60,d:5,  gr:184.585,bs:15.872},
+  {M:33,N:60,d:10, gr:189.142,bs:13.712},
+  {M:33,N:60,d:15, gr:190.177,bs:14.013},
+  {M:35,N:32,d:5,  gr:261.462,bs:18.732},
+  {M:35,N:32,d:10, gr:273.207,bs:17.637},
+  {M:35,N:32,d:15, gr:306.185,bs:23.559},
+  {M:35,N:64,d:5,  gr:263.800,bs:24.033},
+  {M:35,N:64,d:10, gr:272.631,bs:22.222},
+  {M:35,N:64,d:15, gr:309.332,bs:23.502},
+  {M:47,N:33,d:5,  gr:959.480, bs:65.617},
+  {M:47,N:33,d:10, gr:1088.689,bs:70.022},
+  {M:47,N:33,d:15, gr:1222.914,bs:91.088},
+  {M:47,N:66,d:5,  gr:669.678, bs:66.710},
+  {M:47,N:66,d:10, gr:797.355, bs:72.993},
+  {M:47,N:66,d:15, gr:836.248, bs:68.329},
+  {M:50,N:40,d:5,  gr:981.776, bs:37.140},
+  {M:50,N:40,d:10, gr:925.266, bs:50.435},
+  {M:50,N:40,d:15, gr:1013.522,bs:47.460},
+  {M:50,N:80,d:5,  gr:982.309, bs:65.565},
+  {M:50,N:80,d:10, gr:1047.744,bs:70.758},
+  {M:50,N:80,d:15, gr:1138.945,bs:73.739},
+  {M:52,N:52,d:5,  gr:1211.381,bs:65.272},
+  {M:52,N:52,d:10, gr:1183.296,bs:53.159},
+  {M:52,N:52,d:15, gr:1444.768,bs:69.006},
+  {M:52,N:100,d:5, gr:988.441, bs:74.023},
+  {M:52,N:100,d:10,gr:1355.815,bs:85.770},
+  {M:52,N:100,d:15,gr:1277.517,bs:89.274},
+  {M:60,N:40,d:5,  gr:1836.476,bs:68.780},
+  {M:60,N:40,d:10, gr:1965.664,bs:94.509},
+  {M:60,N:40,d:15, gr:2129.733,bs:115.204},
+  {M:60,N:80,d:5,  gr:1620.314,bs:115.859},
+  {M:60,N:80,d:10, gr:2270.159,bs:158.415},
+  {M:60,N:80,d:15, gr:1868.515,bs:143.361},
+];
+
+const log2 = v => Math.log2(v);
+const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+const textColor = isDark ? '#ccc' : '#333';
+
+const ctx = document.getElementById('rtChart').getContext('2d');
+const myChart = new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: raw.map(r => r.d),
+    datasets: [
+      {
+        label: 'SA-greedy',
+        data: raw.map(r => log2(r.gr)),
+        borderColor: '#D85A30',
+        backgroundColor: '#D85A30',
+        borderWidth: 2.5,
+        pointStyle: 'circle',
+        pointRadius: 3.5,
+        pointHoverRadius: 6,
+        tension: 0.15,
+      },
+      {
+        label: 'parallel-SA',
+        data: raw.map(r => log2(r.bs)),
+        borderColor: '#1D9E75',
+        backgroundColor: '#1D9E75',
+        borderWidth: 2.5,
+        borderDash: [5, 3],
+        pointStyle: 'rectRot',
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        tension: 0.15,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        titleFont: { size: 13, weight: '500' },
+        bodyFont: { size: 12 },
+        callbacks: {
+          title: (items) => {
+            const r = raw[items[0].dataIndex];
+            return `M=${r.M}, \u004e\u0302=${r.N}, \u03b4=${r.d}%`;
+          },
+          label: (item) => {
+            const r = raw[item.dataIndex];
+            const t = item.datasetIndex === 0 ? r.gr : r.bs;
+            return `${item.dataset.label}: ${item.raw.toFixed(3)}  (${t.toFixed(3)} s)`;
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        ticks: { display: false },
+        grid: { color: gridColor },
+        border: { color: gridColor }
+      },
+      y: {
+        title: {
+          display: true,
+          text: 'log\u2082 of running time in seconds',
+          color: textColor,
+          font: { size: 13, weight: '500' }
+        },
+        ticks: {
+          color: textColor,
+          font: { size: 12, weight: '500' },
+          callback: v => v.toFixed(1)
+        },
+        grid: { color: gridColor },
+        border: { color: gridColor }
+      }
+    }
+  }
+});
+
+function buildXLabels() {
+  const canvas = document.getElementById('rtChart');
+  const chart = Chart.getChart(canvas);
+  const ca = chart.chartArea;
+  const totalW = canvas.offsetWidth;
+  const plotW = ca.right - ca.left;
+  const n = raw.length;
+  const step = plotW / n;
+
+  const groupsMN = [];
+  let i = 0;
+  while (i < n) {
+    const M = raw[i].M, N = raw[i].N;
+    let j = i;
+    while (j < n && raw[j].M === M && raw[j].N === N) j++;
+    groupsMN.push({ M, N, start: i, end: j-1 });
+    i = j;
+  }
+
+  const groupsM = [];
+  i = 0;
+  while (i < n) {
+    const M = raw[i].M;
+    let j = i;
+    while (j < n && raw[j].M === M) j++;
+    groupsM.push({ M, start: i, end: j-1 });
+    i = j;
+  }
+
+  const rowH = 20;
+  const svgH = rowH * 3 + 8;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('width', totalW);
+  svg.setAttribute('height', svgH);
+  svg.style.display = 'block';
+  svg.style.overflow = 'visible';
+
+  function xOf(idx) { return ca.left + idx * step + step * 0.5; }
+
+  function drawGroupRow(groups, yLine, yText, labelFn, fontSize) {
+    groups.forEach(g => {
+      const xS = xOf(g.start) - step * 0.45;
+      const xE = xOf(g.end)   + step * 0.45;
+      const xM = (xS + xE) / 2;
+      const line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', xS); line.setAttribute('x2', xE);
+      line.setAttribute('y1', yLine); line.setAttribute('y2', yLine);
+      line.setAttribute('stroke', textColor); line.setAttribute('stroke-width', '1');
+      svg.appendChild(line);
+      [xS, xE].forEach(x => {
+        const tick = document.createElementNS(ns, 'line');
+        tick.setAttribute('x1', x); tick.setAttribute('x2', x);
+        tick.setAttribute('y1', yLine-3); tick.setAttribute('y2', yLine+3);
+        tick.setAttribute('stroke', textColor); tick.setAttribute('stroke-width', '1');
+        svg.appendChild(tick);
+      });
+      const t = document.createElementNS(ns, 'text');
+      t.setAttribute('x', xM); t.setAttribute('y', yText);
+      t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('font-size', fontSize);
+      t.setAttribute('font-weight', '500');
+      t.setAttribute('fill', textColor);
+      t.textContent = labelFn(g);
+      svg.appendChild(t);
+    });
+  }
+
+  // Row 1: δ
+  raw.forEach((r, idx) => {
+    const t = document.createElementNS(ns, 'text');
+    t.setAttribute('x', xOf(idx)); t.setAttribute('y', 12);
+    t.setAttribute('text-anchor', 'middle');
+    t.setAttribute('font-size', '11');
+    t.setAttribute('font-weight', '500');
+    t.setAttribute('fill', textColor);
+    t.textContent = r.d + '%';
+    svg.appendChild(t);
+  });
+
+  // Row 2: N̂
+  drawGroupRow(groupsMN, rowH + 4, rowH + 17, g => '\u004e\u0302=' + g.N, '11');
+
+  // Row 3: M
+  drawGroupRow(groupsM, rowH*2 + 6, rowH*2 + 19, g => 'M=' + g.M, '12');
+
+  document.getElementById('xLabels').innerHTML = '';
+  document.getElementById('xLabels').appendChild(svg);
+}
+
+setTimeout(buildXLabels, 300);
+window.addEventListener('resize', () => setTimeout(buildXLabels, 100));
+</script>
